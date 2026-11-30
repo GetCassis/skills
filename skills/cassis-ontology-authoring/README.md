@@ -8,6 +8,8 @@ You will use three tools together:
 - **cassis-cli**, to validate, test, and publish (see [CLI reference](https://docs.getcassis.com/reference/cli/))
 - **A coding agent**, guided by `cassis/AGENTS.md` and the prompts below
 
+**CLI first.** An agent that has a shell prefers the `cassis` CLI over the Cassis MCP tools for everything except asking a question (`ask_question`) and sending feedback (`submit_feedback`). The CLI does the same work for fewer tokens: a command takes several ids at once and writes a large result to a file instead of the agent's context. The MCP tools are for an agent that has no shell.
+
 If your agent is Claude Code, skip the copy-paste prompts: install the [`cassis-ontology-authoring` skill](https://github.com/GetCassis/skills) (`/plugin marketplace add GetCassis/skills`, then `/plugin install cassis-ontology-authoring@cassis`) and it runs this whole workflow, preflight checks and validation included. The prompts below are for agents that can't install skills (Dust, Cursor, claude.ai).
 
 ## How the pieces fit
@@ -48,7 +50,7 @@ Domains are Markdown documents in a Cassis profile inspired by [OKF (Open Knowle
 ## Before you start
 
 1. **Set up the repo.** Connect Git ([how](https://docs.getcassis.com/build/git-connect/)), or work CLI-only while iterating and wire up sync later.
-2. **Install the CLI.** Python 3.10+, then `pip install -U cassis-cli` (3.4.0 or newer; versions before 3.1.0 spell the `cassis context` command group `cassis ontology`; versions before 1.1.0 predate the Markdown domain format and are rejected on upload). Create an API key under Organization settings and export it as `CASSIS_API_KEY`. The project id is read from `cassis/project.yml`; set `CASSIS_PROJECT_ID` only to override it.
+2. **Install the CLI.** Python 3.10+, then `pip install -U cassis-cli` (4.0.0 or newer: the Cassis server refuses an older CLI, and this guide uses the 4.0 command names). Sign in with `cassis login`, or create an API key under Organization settings and export it as `CASSIS_API_KEY` (what CI uses); `cassis auth status` shows the account and server in use. The project id is read from `cassis/project.yml`; set `CASSIS_PROJECT_ID` only to override it.
 3. **Pull and format.**
 
 ```bash
@@ -60,7 +62,7 @@ cassis context fmt    # canonical formatting; writes cassis/AGENTS.md
 
 **Migrating an older repo:** if your tree still has the legacy YAML domain files (`_project.yml`, `_domain.yml`), the first `fmt` or `pull` rewrites it to the Markdown layout automatically and refreshes AGENTS.md. Expect that one-time diff, and merge it as its own PR before any content work.
 
-4. **Check the source schema.** The context can only map tables Cassis can see. Verify with the `get_source_schema` MCP tool. If a table is missing there: connected warehouses sync automatically; on a metadata-only project, upload the DDL first (`cassis schema push <ddl>`, or "Update from DDL" on the Schema page) before adding its tables.
+4. **Check the source schema.** The context can only map tables Cassis can see. Verify with `cassis schema pull`: it writes the schema Cassis last observed to `cassis/.schema.json` (gitignored), a file to read or grep. An agent with no shell uses the `get_source_schema` MCP tool, where `search` finds tables by name. If a table is missing there: connected warehouses sync automatically; on a metadata-only project, upload the DDL first (`cassis schema push <ddl>`, or "Update from DDL" on the Schema page) before adding its tables.
 
 ## Pick your path by the context you have
 
@@ -97,11 +99,11 @@ cassis context test -q "a question this new context should now answer"
 7. When an expert confirms an answer or a definition, lock it in:
 
 ```bash
-cassis eval add-case -q "the confirmed question" --gold-sql "the correct SQL"
+cassis eval cases add -q "the confirmed question" --gold-sql "the correct SQL"
 cassis eval run        # protect against regressions from now on
 ```
 
-`add-case` warns when the gold SQL reads a table the context lacks or a name it can't resolve. Cassis then runs the new case three times in the background, and `cassis eval list-cases` flags it if the attempts disagree or none passed. If a case later looks flaky, `cassis eval history <case-id>` shows its pass rate and whether repeated runs disagree, and `cassis eval run --case <case-id> --repeat 3` says whether the agent or the judge is the one wavering.
+`cases add` warns when the gold SQL reads a table the context lacks or a name it can't resolve; when the case guards a change still in a pull request, add `--pending-change` so its check waits for the publication. Cassis then runs the new case three times in the background, and `cassis eval cases list` flags it if the attempts disagree or none passed. If a case later looks noisy, `cassis eval cases show <case-id>` shows its pass rate and whether repeated runs disagree, and `cassis eval run --case <case-id> --repeat 3` says whether the agent or the judge is the one wavering.
 
 8. Review the flagged unknowns with your agent before shipping. Anything you can answer on the spot gets folded into the context as one more batch; the rest travels in the PR body for later.
 9. Open a PR. On a GitHub-synced project, Cassis posts the `cassis / ontology validation` check on it automatically; on GitLab or Bitbucket, a `cassis context check` job in your own pipeline is the equivalent gate. A human reviews, and merging to the default branch publishes the new version.
@@ -130,7 +132,9 @@ Some domains carry hundreds of tables and messy, overlapping concepts. What work
 
 ## Once it's live: maintenance
 
-Real use starts feeding back. Cassis detects recurring problems from conversations and failing evals; your agent reads the queue over MCP (`list_issues`, `get_issue`, `get_issue_evidence`), fixes the files on a branch, and opens a PR. Your review stays the gate. Issues come ordered by priority, then impact, then reach (how many chat answers used their tables in the last 30 days). If your dbt project runs `cassis dbt push` in its CI, a merged dbt change that puts the context in doubt lands in the same queue, and `cassis dbt check` lists those findings on the dbt pull request before it merges. Full loop: [curate with an agent](https://docs.getcassis.com/curate/agent/). Connected warehouses also get schema drift flagged for review before it reaches an answer.
+Real use starts feeding back. Cassis detects recurring problems from conversations and failing evals; your agent reads the queue with the CLI (`cassis issues list`, `cassis issues show`, `cassis issues evidence`), fixes the files on a branch, and opens a PR whose description says `Resolves <issue-id>`: Cassis resolves the issue when the PR is merged and the context published. Your review stays the gate. Issues come ordered by priority, then impact, then reach (how many chat answers used their tables in the last 30 days). The warehouse tables users asked for that the context does not describe are a list of their own: `cassis tables list` prints them, the most asked first, and `cassis tables dismiss` records the ones the team will not add. If your dbt project runs `cassis dbt push` in its CI, a merged dbt change that puts the context in doubt lands in the same queue, and `cassis dbt check` lists those findings on the dbt pull request before it merges. Full loop: [curate with an agent](https://docs.getcassis.com/curate/agent/). Connected warehouses also get schema drift flagged for review before it reaches an answer.
+
+An agent with no shell reads the same queue over MCP: `list_issues`, `get_issue`, `get_issue_evidence`, `list_requested_tables` and `dismiss_requested_table`. Those lists are pages: pass `offset` and `limit`; the result gives the `total` and, on most lists, the `next_offset` to pass while rows remain.
 
 ## Getting help
 
