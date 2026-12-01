@@ -28,7 +28,7 @@ An eval case is a question with the SQL a correct answer runs, or a question a c
 - **A person vouches for the expected SQL.** SQL you wrote, or kept from your own probe, shows only that you agree with yourself.
 - **The expected SQL returns what the question asks for and nothing else**, with stored values, never a label of your own, and only tables, columns and values the context states.
 - **Dates are computed from the current date in the SQL**, unless the question names a date.
-- **A question the agent must decline comes with its neighbour:** the closest question the context can answer, kept as an ordinary case. Without the pair, a context that refuses everything passes.
+- **A question the agent must decline comes with its neighbour:** the closest question the context can answer, kept as an ordinary case. Without the pair, a context that refuses everything passes. For a refused extraction, the neighbour is the aggregate the context tells the agent to offer in its place (a count of customers, not a list of their contacts), not any other question that happens to be allowed.
 - **A question that needs a clarification is written with the reply the user actually gave.** A reply nobody gave is a business decision: ask for it.
 - **Start small.** Ten to twenty confirmed cases protect a project better than a hundred nobody reads.
 - **Cases leave too.** Propose retiring a case that can no longer fail, that repeats another, or whose answer nobody would defend. Deleting or replacing one is the maintainer's decision, and an expected SQL never changes to make a run pass.
@@ -41,7 +41,7 @@ An eval case is a question with the SQL a correct answer runs, or a question a c
 3. `cassis auth status` names the account, its **role** and the server. If there is no credential, ask the user for an API key or start `cassis login --no-browser`. Never ask for a password or a token in chat.
 4. **The role must be organization admin.** `cassis chats list` returns every conversation of the project to an admin, and only the account's own conversations to anyone else, and nothing in the output says the list is partial. With another role, stop and tell the user: a suite built from one person's conversations protects one person's questions. Go on only if the user says so, from the questions they hand you.
 5. `cassis status` confirms the project and the published version. `cassis projects list` says whether the data source is executable. On a source marked `not executable`, Cassis never runs SQL: a model compares the generated SQL with the expected SQL, and nobody has run the expected SQL unless the user does. This changes steps 4, 6 and 8.
-6. Open `cassis/AGENTS.md` and look for its eval section (see "Where the rules live"). This skill edits no context file.
+6. Search `cassis/AGENTS.md` for the heading "Eval cases: what earns a place" (see "Where the rules live") and tell the user in your first message whether it is there. This skill edits no context file.
 
 ## 1. Read what exists
 
@@ -62,6 +62,7 @@ cassis chats list --feedback down --since <date> --limit 100 --json > chats-down
 cassis chats list --review needs-attention --since <date> --limit 100 --json > chats-review.json
 cassis chats list --since <date> --limit 100 --json > chats-all.json
 cassis issues list
+cassis issues list --status resolved
 cassis issues show <id> <id> ...
 cassis chats show <chat-id> <chat-id> ...
 ```
@@ -76,7 +77,7 @@ cassis chats show <chat-id> <chat-id> ...
 - What the user can hand you from outside Cassis: the warehouse's query history or the SQL behind a dashboard. A query the team runs every week names a figure it reports, and its SQL is one a person already trusts.
 - Then ask the user for what none of this shows: the rules that must never break.
 
-Keep large outputs in files (`--json > file`) and read them selectively. Tell real questions apart from the context's own maintainers testing things. Leave out questions that name a person or a single customer, and never carry a name, an e-mail address or an identifier from a conversation into a case: cases are quoted in pull requests and run reports.
+Keep large outputs in files (`--json > file`) and read them selectively. Agree with the user at the start on one scratch directory for these files and for the SQL of step 4: outside the repository, or inside it and git-ignored. Do not create one in the repository without saying so. Tell real questions apart from the context's own maintainers testing things. Leave out questions that name a person or a single customer, and never carry a name, an e-mail address or an identifier from a conversation into a case: cases are quoted in pull requests and run reports.
 
 Write down what you notice on the way and is not a case: a column the context documents and the schema does not have (`cassis schema pull`, then compare), a rule stated two ways, a definition nobody wrote. These go into the hand-over.
 
@@ -95,12 +96,12 @@ End your turn there. The user's reply is the approval, and it routinely changes 
 
 ## 4. Write the expected SQL
 
-One file per case, in a scratch directory outside the context tree (do not commit it unless asked).
+One file per case, in the scratch directory agreed in step 2 (do not commit it unless asked).
 
 - Use only tables, columns, joins, metrics and stored values the context states, spelled as the context spells them. Confirm names against `cassis schema pull`. If the SQL needs a fact the context lacks, that is a context gap: record it and leave the case out.
 - Where the user handed you SQL the team already runs, start from it and say so: it is the only expected SQL here that a person trusted before you wrote anything.
 - Write the question so that it decides the result (period, population, grain, ranking, tie-break) without stating the rule under test.
-- On a `not executable` source, also pin in the question what a comparison of SQL cannot settle by itself: whether a ratio is a fraction or a percentage, how empty values count, the denominator of a share.
+- On a `not executable` source, also pin in the question what a comparison of SQL cannot settle by itself: whether a ratio is a fraction or a percentage, how empty values count (a NULL, a blank string, a false flag), the denominator of a share. When the business has not said, ask at the confirmation gate, and leave the case out until someone answers: stored unpinned, such a case fails on the comparison, not on the answer.
 
 ## 5. Derive every answer a second time
 
@@ -114,13 +115,13 @@ A disagreement means the question is ambiguous, the context is unclear, or one s
 cassis context test -q "<question>"
 ```
 
-This runs the real agent on your local files. Compare its SQL with yours. Do **not** use `--save-case` here: it would store the agent's own SQL as the expected one, which is what this procedure exists to avoid.
+This runs the real agent on your local files. Probe one question per call, or send `--json` to a file: a long output is cut. Compare its SQL with yours. For a question the agent must decline, the probe prints `probe failed: Agent did not produce SQL` and exits 1: that is the expected outcome, and the probe does not show the reply. You read the reason it gave in the first results of step 8. Do **not** use `--save-case` here: it would store the agent's own SQL as the expected one, which is what this procedure exists to avoid.
 
 Each probe and each eval attempt spends the project's credits. Before step 8, tell the user how many attempts you are about to start.
 
 ## 7. The confirmation gate (the second hard stop)
 
-Post, per case: the question, one plain sentence saying what the expected SQL computes, the SQL, and how it was checked (executed and by whom, taken from a query the team runs, second derivation agreed, or none of these). Then the questions only the business can answer.
+Post, per case: the question, one plain sentence saying what the expected SQL computes, the full SQL in the message (not a path to a file), and how it was checked (executed and by whom, taken from a query the team runs, second derivation agreed, or none of these). Then the questions only the business can answer.
 
 Stop and wait. A person who knows the business confirms what each question means and, where they can, the number. A case nobody confirmed is either left out or added and named as unconfirmed in the hand-over: the user chooses, you do not.
 
@@ -147,7 +148,7 @@ Read every case that did not pass every attempt and decide which it is: the cont
 - The cases added: id, question, source, who confirmed it, how the expected SQL was checked.
 - The cases proposed and not added, and why. Existing cases you propose to retire.
 - What the first results showed, case by case for those that did not pass.
-- Context gaps found on the way, and the questions still open for the business.
+- Context gaps found at every step, including those noted while collecting candidates, and the questions still open for the business.
 - What was not verified: a skipped second derivation, expected SQL nobody executed.
 - How to use the suite from here: `cassis eval run --changed` before each pull request (or in CI); a new case only when an answer earns it; a review of the list when cases turn noisy or the business changes.
 
@@ -157,6 +158,7 @@ Read every case that did not pass every attempt and decide which it is: the cont
 - Change an expected SQL so that a run passes.
 - Guess a business definition, or a reply to a clarification that nobody gave.
 - Resolve, dismiss or reopen issues as part of this work.
+- Keep notes about the project outside the repository and the agreed scratch directory (an agent memory, a home-directory file) unless asked.
 
 ## References
 
