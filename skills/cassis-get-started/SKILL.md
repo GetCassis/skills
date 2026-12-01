@@ -18,6 +18,6 @@ Good first questions:
 - How is revenue defined in our context?
 - How many sellers are at risk? (on Stallora)
 
-For the data team: `list_issues` shows where the context is missing or wrong, most important first, and `get_issue` shows the evidence and the proposed fix. The context lives in the team's Git repository: use the `cassis-ontology-authoring` skill to change it and open the pull request.
+For the data team: `list_issues` shows where the context is missing or wrong, most important first, and `get_issue` shows the evidence and the proposed fix. The context lives in the team's Git repository: use the `cassis-ontology-authoring` skill to change it and open the pull request. With a shell, prefer the `cassis` CLI over the MCP tools for this (`cassis issues list`, `cassis issues show`), as for everything except `ask_question` and `submit_feedback`.
 
 If a Snowflake MCP is also connected and Cassis is not connected to the warehouse, use the `cassis-snowflake-mcp` skill instead: Cassis returns the SQL and Snowflake runs it.

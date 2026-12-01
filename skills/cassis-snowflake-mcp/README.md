@@ -12,6 +12,8 @@ The skill is a thin behavior guide. The heavy lifting splits between three piece
 
 Cassis returns fully qualified table names (`"DB"."SCHEMA"."TABLE"`), so the Snowflake side only needs the warehouse and credentials locked in.
 
+The skill covers asking questions and sending feedback, the two things that stay on the Cassis MCP in every setup. For the rest of Cassis (issues, evals, the tables users asked for, the source schema, checking a context change), an agent that has a shell prefers the `cassis` CLI over the MCP tools: see the [`cassis-ontology-authoring` skill](../cassis-ontology-authoring/).
+
 ## Where it runs
 
 This is an MCP workflow, so it runs in any client that supports the Model Context Protocol.
@@ -41,7 +43,7 @@ If your Cassis project is connected directly to the warehouse (Cassis handles bo
 
 ### 1. Connect the Cassis MCP
 
-Cassis MCP is a remote MCP hosted by Cassis at `https://app.getcassis.com/mcp/`. Auth is OAuth 2.1, the browser handles login, no manual token. One connection covers every project you have access to. A client that cannot open a browser sends a Cassis API key as a bearer token instead; a key scoped to one project reaches only that project, and the agent omits `project_id`.
+Cassis MCP is a remote MCP hosted by Cassis at `https://app.getcassis.com/mcp/`. Auth is OAuth 2.1 with no manual token: your client opens the browser, you sign in to Cassis as usual, then approve the connection on a consent page. One connection covers every project you have access to. A client that cannot open a browser sends a Cassis API key as a bearer token instead; a key scoped to one project reaches only that project, and the agent omits `project_id`.
 
 Full reference: [docs.getcassis.com/mcp](https://docs.getcassis.com/mcp.html). MCP access is currently limited to Cassis design partners.
 

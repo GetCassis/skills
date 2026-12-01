@@ -11,6 +11,8 @@ This skill orchestrates the Cassis MCP (which grounds the question against the p
 
 This skill assumes the user's Cassis project is set up to **generate SQL only**, with no direct database connection on Cassis's side. The skill always runs the generated SQL on the separately connected Snowflake MCP.
 
+This skill covers the two things that stay on the Cassis MCP in every setup: asking a question (`ask_question`) and sending feedback (`submit_feedback`). For everything else Cassis offers (issues, eval cases and runs, the tables users asked for, the source schema, checking a context change), an agent that has a shell prefers the `cassis` CLI over the MCP tools: it does the same work for fewer tokens. `cassis status` tells whether it is installed and logged in (`pip install cassis-cli`, then `cassis login` or a `CASSIS_API_KEY`). Without a shell, use the MCP tools.
+
 ## Required MCPs
 
 - Cassis MCP, authenticated to the user's Cassis org. Org auth is handled at the MCP layer, so the skill works across any project the user has access to, or only the one project an API key is scoped to.
@@ -26,7 +28,7 @@ Before the first question, verify:
 
 If any check fails, surface a clear, actionable error:
 
-- Cassis MCP unreachable: "Reconnect the Cassis MCP from your client. OAuth re-auth may be required."
+- Cassis MCP unreachable: "Reconnect the Cassis MCP from your client. You may have to sign in to Cassis again and approve the connection."
 - Snowflake MCP unreachable: "Reconnect the Snowflake MCP for your warehouse."
 - No project specified: list the available projects with name and id, ask the user to pick one.
 
