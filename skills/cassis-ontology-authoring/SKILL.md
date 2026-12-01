@@ -45,7 +45,7 @@ The MCP tools are the fallback for a step you cannot run from a shell:
 | Add an eval case | `cassis context test -q "..." --save-case`, `cassis eval cases add` | `create_eval_case` |
 | Close an issue no pull request resolves | `cassis issues resolve`, `cassis issues dismiss`, `cassis issues reopen` | `update_issue_status` |
 
-The MCP lists are pages: pass `offset` and `limit`, and when rows remain the result carries `next_offset` to pass as the next `offset` (`get_issue` pages its occurrences with `occurrence_offset` and `occurrence_limit`; `list_requested_tables` returns the `total` only, so add `limit` to `offset` yourself). `get_source_schema` lists tables without their columns: pass `search` to find tables by name instead of paging through a large warehouse, then `tables` to read the columns of the few you need. For anything larger than a lookup, the CLI writes the whole result to a file.
+`list_projects` returns the whole list and takes no pagination arguments. `list_issues`, `get_source_schema` listings and `get_eval_suite` take `offset` and `limit`; while rows remain, they return `next_offset` to pass as the next `offset`. `get_issue` pages its occurrences with `occurrence_offset` and `occurrence_limit`, and `get_eval_run` pages its results with `offset` and `limit`. `list_requested_tables` returns `total` without `next_offset`: add the number of tables returned to `offset` until it reaches `total`. `get_source_schema` lists tables without their columns: pass `search` to find tables by name instead of paging through a large warehouse, then `tables` to read the columns of the few you need. For anything larger than a lookup, prefer the CLI and redirect its output to a file.
 
 ## Route by input
 
@@ -164,7 +164,7 @@ Before opening the PR, if the project has an eval suite:
 cassis eval run
 ```
 
-A regression here blocks the PR until resolved or explicitly waived by the user. A regression is a case that fails now and passed on the base run: a case that already failed there, was already noisy, or is pending the change it guards is listed apart and does not fail the run.
+A regression here blocks the PR until resolved or explicitly waived by the user. A failing case counts as a regression unless it already failed on the base run, was already noisy, or is pending the change it guards. With no base run or no baseline result for the case, its failure still counts as a regression unless it is noisy or pending. The exempt cases are listed apart and do not fail the run.
 
 ## The unknowns gate (the second hard stop)
 
