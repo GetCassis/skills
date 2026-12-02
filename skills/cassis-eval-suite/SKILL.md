@@ -56,9 +56,9 @@ For each existing case decide: keep, correct, or propose to retire (it can no lo
 
 ## 2. Collect candidates from real use
 
-Open with one question to the user: which dashboards and reports does the team rely on, and can they hand you the SQL behind the figures that matter (an export from the BI tool, or the warehouse's query history)? Read the conversations while they answer. If your environment has a tool that reads the BI tool, use it only when the user says so.
+Before you read anything else in this step, ask the user one question and **end your turn**: which dashboards and reports does the team rely on, and can they hand you the SQL behind the figures that matter (an export from the BI tool, or the warehouse's query history)? The answer changes where the list starts, and it costs the user less now than after a shortlist built without it. Go on when they answer or say they have none, and skip the question when they already handed you this. If your environment has a tool that reads the BI tool, use it only when the user says so.
 
-Then work from what users asked and where the answers went wrong, in this order:
+Then work from what users asked and where the answers went wrong, in this order. What the user handed you does not replace this reading: do it in full.
 
 ```bash
 cassis chats list --feedback down --since <date> --limit 100 --json > chats-down.json
@@ -77,7 +77,7 @@ cassis chats show <chat-id> <chat-id> ...
 - Open and recently resolved issues: `issues show` names the questions users were failing on.
 - Conversations where declining was the right response (the data does not exist, a rule forbids the extraction): candidates for must-decline cases.
 - Conversations that opened on a clarification the user answered: the question plus the user's actual reply is a candidate.
-- The dashboards and reports the user named: a figure the team reads every week is one somebody acts on, and the SQL behind it is one a person already trusts. Prefer the figures users also ask Cassis about. The filters of a dashboard (a date range, a default segment) are part of its figure: the question has to state them. A dashboard query that reads a table the context lacks is a context gap for the hand-over, not a case.
+- The dashboards and reports the user named: a figure the team reads every week is one somebody acts on, and the SQL behind it is one a person already trusts. Prefer the figures users also ask Cassis about. The filters of a dashboard (a date range, a default segment) are part of its figure: the question has to state them. A dashboard query that reads a table the context lacks is a context gap for the hand-over, not a case. Where an existing case already asks for the same figure, compare its expected SQL with the dashboard's and report any difference: one of the two is wrong, or they answer different questions.
 - Then ask the user for what none of this shows: the rules that must never break.
 
 Keep large outputs in files (`--json > file`) and read them selectively. Agree with the user at the start on one scratch directory for these files and for the SQL of step 4: outside the repository, or inside it and git-ignored. Do not create one in the repository without saying so. Tell real questions apart from the context's own maintainers testing things. Leave out questions that name a person or a single customer, and never carry a name, an e-mail address or an identifier from a conversation into a case: cases are quoted in pull requests and run reports.
@@ -88,7 +88,9 @@ Write down what you notice on the way and is not a case: a column the context do
 
 Propose **10 to 20** cases and **stop**. Fewer is fine on a young project; say so instead of padding the list.
 
-Post one row per candidate:
+Open the post with what you read: the window of dates, how many conversations the listings returned and how many you opened, how many issues, which dashboards. A list drawn from a handful of conversations has to say so.
+
+Then post one row per candidate:
 
 | Question (the user's words) | Source | What it protects | What a failure would change | Kind |
 |---|---|---|---|---|
@@ -145,6 +147,8 @@ cassis eval cases show <id> <id> ...
 ```
 
 Read every case that did not pass every attempt and decide which it is: the context is wrong or silent (a finding: keep the case), the question or the expected SQL is wrong (fix or drop), the scoring failed an answer a person would accept (note it, do not count it), or the agent is wrong on a clear context (keep the case, report it). `cassis eval run --case <id> --repeat 3` measures a case again. Never report a pass rate without having read the failures.
+
+Do not hand over before every new case shows its three attempts: list again until they do. If this session cannot wait, say which cases are still running, stop, and finish the hand-over when the user comes back.
 
 ## 9. Hand over
 
