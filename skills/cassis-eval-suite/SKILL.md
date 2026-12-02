@@ -61,20 +61,21 @@ Before you read anything else in this step, ask the user one question and **end 
 Then work from what users asked and where the answers went wrong, in this order. What the user handed you does not replace this reading: do it in full.
 
 ```bash
+cassis issues list --status resolved
+cassis issues list
+cassis issues show <id> <id> ... --occurrences 20
 cassis chats list --feedback down --since <date> --limit 100 --json > chats-down.json
 cassis chats list --review needs-attention --since <date> --limit 100 --json > chats-review.json
 cassis chats list --since <date> --limit 100 --json > chats-all.json
-cassis issues list
-cassis issues list --status resolved
-cassis issues show <id> <id> ...
 cassis chats show <chat-id> <chat-id> ...
 ```
 
 `chats list` returns one page (20 conversations by default, 100 at most) and says when more remain: repeat with `--offset` until it reports no next page, or you have read a window long enough to show what users ask (three months is a reasonable start).
 
+- Resolved issues: each is a wrong answer somebody took the trouble to fix, so start here. `issues show` prints the questions users asked, one under each occurrence (the newest five unless `--occurrences` asks for more), how the issue was resolved (`Resolved via`) and the cases that already protect it (`Eval cases`): do not propose a second one. An issue groups unlike questions: keep the one or two that state the problem, in the user's words. The fix is published, so the case should pass from its first run; if it fails, the fix did not hold, and that is a finding.
+- Open issues: `issues show` lists the questions users are failing on (`Guard questions`), with candidate SQL to check, never to trust. A case from an open issue fails until the fix is published: add it with `--issue <id>`, so that its check waits for the resolution.
 - Rated-down answers and conversations flagged for attention: the question, what was wrong, what the right answer was.
 - The questions asked most often, by several people: an answer many rely on is worth protecting even when nobody complained.
-- Open and recently resolved issues: `issues show` names the questions users were failing on.
 - Conversations where declining was the right response (the data does not exist, a rule forbids the extraction): candidates for must-decline cases.
 - Conversations that opened on a clarification the user answered: the question plus the user's actual reply is a candidate.
 - The dashboards and reports the user named: a figure the team reads every week is one somebody acts on, and the SQL behind it is one a person already trusts. Prefer the figures users also ask Cassis about. The filters of a dashboard (a date range, a default segment) are part of its figure: the question has to state them. A dashboard query that reads a table the context lacks is a context gap for the hand-over, not a case. Where an existing case already asks for the same figure, compare its expected SQL with the dashboard's and report any difference: one of the two is wrong, or they answer different questions.
@@ -137,7 +138,7 @@ cassis eval cases add -q "<question>" --gold-sql-file <file>.sql
 cassis eval cases add -q "<question>" --expect cannot-answer
 ```
 
-Adding cases needs the editor or admin role. `--compare exact`, `ordered` or `allow-empty` tighten or loosen the comparison on an executable source; use them only when the question calls for it. On an executable source the expected SQL is run before the case is stored, so a case that cannot execute never enters the suite.
+Adding cases needs the editor or admin role. For a case taken from an open issue, add `--issue <issue-id>`. `--compare exact`, `ordered` or `allow-empty` tighten or loosen the comparison on an executable source; use them only when the question calls for it. On an executable source the expected SQL is run before the case is stored, so a case that cannot execute never enters the suite.
 
 Cassis runs each new case three times in the background. A minute or two later:
 
