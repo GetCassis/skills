@@ -3,10 +3,11 @@ name: cassis-eval-suite
 description: |
   Build or review the eval suite of a Cassis project: the short list of questions whose answers
   the business relies on, each with the SQL a correct answer runs. Finds candidates in real
-  conversations, feedback and issues, writes and cross-checks the expected SQL, has a person
-  confirm it, adds the cases with cassis-cli and reads the first results. Use when asked to
-  "build our eval suite", "set up evals", "which questions should we test", "review our eval
-  cases", or "clean up the evals" in a repo containing a cassis/ tree.
+  conversations, feedback, issues and the team's dashboards, writes and cross-checks the
+  expected SQL, has a person confirm it, adds the cases with cassis-cli and reads the first
+  results. Use when asked to "build our eval suite", "set up evals", "which questions should
+  we test", "review our eval cases", or "clean up the evals" in a repo containing a cassis/
+  tree.
 argument-hint: "[path to the context repo, defaults to current directory]"
 ---
 
@@ -55,7 +56,9 @@ For each existing case decide: keep, correct, or propose to retire (it can no lo
 
 ## 2. Collect candidates from real use
 
-Work from what users asked and where the answers went wrong, in this order:
+Open with one question to the user: which dashboards and reports does the team rely on, and can they hand you the SQL behind the figures that matter (an export from the BI tool, or the warehouse's query history)? Read the conversations while they answer. If your environment has a tool that reads the BI tool, use it only when the user says so.
+
+Then work from what users asked and where the answers went wrong, in this order:
 
 ```bash
 cassis chats list --feedback down --since <date> --limit 100 --json > chats-down.json
@@ -74,7 +77,7 @@ cassis chats show <chat-id> <chat-id> ...
 - Open and recently resolved issues: `issues show` names the questions users were failing on.
 - Conversations where declining was the right response (the data does not exist, a rule forbids the extraction): candidates for must-decline cases.
 - Conversations that opened on a clarification the user answered: the question plus the user's actual reply is a candidate.
-- What the user can hand you from outside Cassis: the warehouse's query history or the SQL behind a dashboard. A query the team runs every week names a figure it reports, and its SQL is one a person already trusts.
+- The dashboards and reports the user named: a figure the team reads every week is one somebody acts on, and the SQL behind it is one a person already trusts. Prefer the figures users also ask Cassis about. The filters of a dashboard (a date range, a default segment) are part of its figure: the question has to state them. A dashboard query that reads a table the context lacks is a context gap for the hand-over, not a case.
 - Then ask the user for what none of this shows: the rules that must never break.
 
 Keep large outputs in files (`--json > file`) and read them selectively. Agree with the user at the start on one scratch directory for these files and for the SQL of step 4: outside the repository, or inside it and git-ignored. Do not create one in the repository without saying so. Tell real questions apart from the context's own maintainers testing things. Leave out questions that name a person or a single customer, and never carry a name, an e-mail address or an identifier from a conversation into a case: cases are quoted in pull requests and run reports.
@@ -99,7 +102,7 @@ End your turn there. The user's reply is the approval, and it routinely changes 
 One file per case, in the scratch directory agreed in step 2 (do not commit it unless asked).
 
 - Use only tables, columns, joins, metrics and stored values the context states, spelled as the context spells them. Confirm names against `cassis schema pull`. If the SQL needs a fact the context lacks, that is a context gap: record it and leave the case out.
-- Where the user handed you SQL the team already runs, start from it and say so: it is the only expected SQL here that a person trusted before you wrote anything.
+- Where the user handed you SQL the team already runs, start from it and say so: it is the only expected SQL here that a person trusted before you wrote anything. Change only what the context requires (a table or a column the context names differently) and list each change at the confirmation gate.
 - Write the question so that it decides the result (period, population, grain, ranking, tie-break) without stating the rule under test.
 - On a `not executable` source, also pin in the question what a comparison of SQL cannot settle by itself: whether a ratio is a fraction or a percentage, how empty values count (a NULL, a blank string, a false flag), the denominator of a share. When the business has not said, ask at the confirmation gate, and leave the case out until someone answers: stored unpinned, such a case fails on the comparison, not on the answer.
 
@@ -121,7 +124,7 @@ Each probe and each eval attempt spends the project's credits. Before step 8, te
 
 ## 7. The confirmation gate (the second hard stop)
 
-Post, per case: the question, one plain sentence saying what the expected SQL computes, the full SQL in the message (not a path to a file), and how it was checked (executed and by whom, taken from a query the team runs, second derivation agreed, or none of these). Then the questions only the business can answer.
+Post, per case: the question, one plain sentence saying what the expected SQL computes, the full SQL in the message (not a path to a file), and how it was checked (executed and by whom, taken from a query the team runs, second derivation agreed, or none of these). Where a dashboard shows the figure, ask the user to compare its number with what the expected SQL returns. Then the questions only the business can answer.
 
 Stop and wait. A person who knows the business confirms what each question means and, where they can, the number. A case nobody confirmed is either left out or added and named as unconfirmed in the hand-over: the user chooses, you do not.
 
