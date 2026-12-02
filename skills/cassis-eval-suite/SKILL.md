@@ -15,6 +15,8 @@ argument-hint: "[path to the context repo, defaults to current directory]"
 
 This skill builds a project's **first** list of eval cases, or reviews a list that has grown stale. It is run by an organization admin, because only an admin's credential reads every user's conversations. Outside this work a case is added one at a time, when an answer earns it and the maintainer agrees: not with every fix.
 
+It is long reading and careful SQL. Run it with the most capable model you have, in a session that reaches as many of the team's sources and tools as it can: the CLI, the BI tool, the warehouse, a second model.
+
 An eval case is a question with the SQL a correct answer runs, or a question a correct response declines. The suite tells whoever changes the context that an answer someone relies on just broke. It is a regression check, not a score of how good the answers are, and a pass says the answer matches the expected SQL, not that the expected SQL is right.
 
 ## Where the rules live
@@ -32,6 +34,7 @@ An eval case is a question with the SQL a correct answer runs, or a question a c
 - **A question the agent must decline comes with its neighbour:** the closest question the context can answer, kept as an ordinary case. Without the pair, a context that refuses everything passes. For a refused extraction, the neighbour is the aggregate the context tells the agent to offer in its place (a count of customers, not a list of their contacts), not any other question that happens to be allowed.
 - **A question that needs a clarification is written with the reply the user actually gave.** A reply nobody gave is a business decision: ask for it.
 - **Start small.** Ten to twenty confirmed cases protect a project better than a hundred nobody reads.
+- **Aim at the answers people rely on, not at the tables.** Judge the list by what it protects (the wrong answers that were fixed, the figures the team reports, the questions asked most often), not by the share of tables or domains it touches: a domain nobody asks about needs no case.
 - **Cases leave too.** Propose retiring a case that can no longer fail, that repeats another, or whose answer nobody would defend. Deleting or replacing one is the maintainer's decision, and an expected SQL never changes to make a run pass.
 - **Read a failure before believing it.** The fault is in the context, the case, the scoring or the agent.
 
@@ -41,8 +44,9 @@ An eval case is a question with the SQL a correct answer runs, or a question a c
 2. `cassis version` reports 4.0.0 or newer. If not: `pip install -U 'cassis-cli~=4.0'`.
 3. `cassis auth status` names the account, its **role** and the server. If there is no credential, ask the user for an API key or start `cassis login --no-browser`. Never ask for a password or a token in chat.
 4. **The role must be organization admin.** `cassis chats list` returns every conversation of the project to an admin, and only the account's own conversations to anyone else, and nothing in the output says the list is partial. With another role, stop and tell the user: a suite built from one person's conversations protects one person's questions. Go on only if the user says so, from the questions they hand you.
-5. `cassis status` confirms the project and the published version. `cassis projects list` says whether the data source is executable. On a source marked `not executable`, Cassis never runs SQL: a model compares the generated SQL with the expected SQL, and nobody has run the expected SQL unless the user does. This changes steps 4, 6 and 8.
+5. `cassis status` confirms the project and the published version. `cassis projects list` says whether the data source is executable. On a source marked `not executable`, Cassis never runs SQL: a model compares the generated SQL with the expected SQL, and nobody has run the expected SQL unless you or the user do. This changes steps 4, 6 and 8.
 6. Search `cassis/AGENTS.md` for the heading "Eval cases: what earns a place" (see "Where the rules live") and tell the user in your first message whether it is there. This skill edits no context file.
+7. In the same message, say what this session can reach beyond the CLI: a tool that reads the BI tool, a way to run SQL on the warehouse, a separate agent, a model of another family. Name what is missing: each one removes a check below, and the user may be able to add it before you start.
 
 ## 1. Read what exists
 
@@ -56,7 +60,7 @@ For each existing case decide: keep, correct, or propose to retire (it can no lo
 
 ## 2. Collect candidates from real use
 
-Before you read anything else in this step, ask the user one question and **end your turn**: which dashboards and reports does the team rely on, and can they hand you the SQL behind the figures that matter (an export from the BI tool, or the warehouse's query history)? The answer changes where the list starts, and it costs the user less now than after a shortlist built without it. Go on when they answer or say they have none, and skip the question when they already handed you this. If your environment has a tool that reads the BI tool, use it only when the user says so.
+Before you read anything else in this step, ask the user one question and **end your turn**: which dashboards and reports does the team rely on, and can they hand you the SQL behind the figures that matter (an export from the BI tool, or the warehouse's query history)? The answer changes where the list starts, and it costs the user less now than after a shortlist built without it. Go on when they answer or say they have none, and skip the question when they already handed you this. If your environment has a tool that reads the BI tool, offer in the same question to read the dashboards yourself, and use it when the user agrees.
 
 Then work from what users asked and where the answers went wrong, in this order. What the user handed you does not replace this reading: do it in full.
 
@@ -96,7 +100,7 @@ Then post one row per candidate:
 | Question (the user's words) | Source | What it protects | What a failure would change | Kind |
 |---|---|---|---|---|
 
-"Kind" is `answer` or `decline`; each `decline` names the close question the context can answer, which is also on the list. Under the table, list what you left out and why.
+"Kind" is `answer` or `decline`; each `decline` names the close question the context can answer, which is also on the list. If the list has no `decline` case, say so and ask the user for one: a question users ask that the data cannot answer, or an extraction a rule forbids. A suite without one never notices a context that starts answering what it should refuse. Under the table, list what you left out and why.
 
 End your turn there. The user's reply is the approval, and it routinely changes the list. Do not write SQL for a list nobody has approved.
 
@@ -108,12 +112,15 @@ One file per case, in the scratch directory agreed in step 2 (do not commit it u
 - Where the user handed you SQL the team already runs, start from it and say so: it is the only expected SQL here that a person trusted before you wrote anything. Change only what the context requires (a table or a column the context names differently) and list each change at the confirmation gate.
 - Write the question so that it decides the result (period, population, grain, ranking, tie-break) without stating the rule under test.
 - On a `not executable` source, also pin in the question what a comparison of SQL cannot settle by itself: whether a ratio is a fraction or a percentage, how empty values count (a NULL, a blank string, a false flag), the denominator of a share. When the business has not said, ask at the confirmation gate, and leave the case out until someone answers: stored unpinned, such a case fails on the comparison, not on the answer.
+- On a `not executable` source, when this session can run SQL on the warehouse and the user agrees, run each expected SQL there yourself before the confirmation gate. It shows that the SQL executes, and it gives a number to set against the dashboard's. Run the expected SQL as written, and nothing that returns rows about a person.
 
 ## 5. Derive every answer a second time
 
-Hand the questions and the context files, **without your SQL**, to a separate agent or a fresh session. It writes its own SQL for each question, or says the question cannot be answered, and lists any reading of the question that would change the result. Compare the two.
+Hand the questions and the context files, **without your SQL**, to a separate agent or a fresh session. It writes its own SQL for each question, or says the question cannot be answered, and lists any reading of the question that would change the result. Compare the two. Prefer a model of another family when your environment has one: it does not share your misreadings.
 
 A disagreement means the question is ambiguous, the context is unclear, or one side is wrong: fix the question, fix the SQL, or drop the case. If your environment cannot run a separate agent, say plainly that this step was skipped. Its limit: two derivations by the same model catch slips and loose wording, not a misreading both share. It does not replace a person or an execution.
+
+Where you can, add a second reviewer: give it the question, the context files and your SQL, and ask it for a reading of the question, or a row of data, for which the SQL is wrong. A reviewer that sees the SQL tends to agree with it, so this adds to the blind derivation and never replaces it.
 
 ## 6. Probe
 
@@ -127,7 +134,7 @@ Each probe and each eval attempt spends the project's credits. Before step 8, te
 
 ## 7. The confirmation gate (the second hard stop)
 
-Post, per case: the question, one plain sentence saying what the expected SQL computes, the full SQL in the message (not a path to a file), and how it was checked (executed and by whom, taken from a query the team runs, second derivation agreed, or none of these). Where a dashboard shows the figure, ask the user to compare its number with what the expected SQL returns. Then the questions only the business can answer.
+Post, per case: the question, one plain sentence saying what the expected SQL computes, the full SQL in the message (not a path to a file), and how it was checked (executed and by whom, taken from a query the team runs, second derivation agreed and by which model, a second reviewer found nothing, or none of these). Where a dashboard shows the figure, ask the user to compare its number with what the expected SQL returns. Then the questions only the business can answer.
 
 Stop and wait. A person who knows the business confirms what each question means and, where they can, the number. A case nobody confirmed is either left out or added and named as unconfirmed in the hand-over: the user chooses, you do not.
 
@@ -157,7 +164,7 @@ Do not hand over before every new case shows its three attempts: list again unti
 - The cases proposed and not added, and why. Existing cases you propose to retire.
 - What the first results showed, case by case for those that did not pass.
 - Context gaps found at every step, including those noted while collecting candidates, and the questions still open for the business.
-- What was not verified: a skipped second derivation, expected SQL nobody executed.
+- What was not verified: a skipped second derivation, a second derivation by the same model only, expected SQL nobody executed.
 - How to use the suite from here: `cassis eval run --changed` before each pull request (or in CI); a new case only when an answer earns it; a review of the list when cases turn noisy or the business changes.
 
 ## Never
