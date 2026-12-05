@@ -96,7 +96,7 @@ In a checkout bound to a project, `check` also warns about eval cases whose gold
 cassis context test -q "a question this new context should now answer"
 ```
 
-7. When an expert confirms an answer or a definition, lock it in:
+7. When an expert confirms an answer the business relies on, protect it with an eval case:
 
 ```bash
 cassis eval cases add -q "the confirmed question" --gold-sql "the correct SQL"
@@ -128,7 +128,7 @@ Some domains carry hundreds of tables and messy, overlapping concepts. What work
 - **Coverage first, polish later.** A table with a correct grain and honest column descriptions beats an absent one. The goal of a first pass is that the agent never says "I don't know this table."
 - **Order by demand.** Covering a whole warehouse? Sequence domains by query-history volume and by who is asking, and inside each domain start with the trap-prone core tables.
 - **Flag, don't guess.** An explicitly flagged unknown is recoverable; an invented definition poisons answers silently.
-- **Evals are the ratchet.** Every verification you extract from a domain expert becomes an eval case, so quality only moves in one direction.
+- **Evals are the ratchet.** An answer an expert has confirmed and the business relies on becomes an eval case, so it cannot break unnoticed. Keep the list short: a case nobody would act on is not worth its run.
 
 ## Once it's live: maintenance
 

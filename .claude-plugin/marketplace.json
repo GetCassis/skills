@@ -19,6 +19,15 @@
       ]
     },
     {
+      "name": "cassis-eval-suite",
+      "description": "Build or review the eval suite of a Cassis project: ten to twenty questions whose answers the business relies on, found in real conversations, each with expected SQL a person has confirmed.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/cassis-eval-suite"
+      ]
+    },
+    {
       "name": "cassis-snowflake-mcp",
       "description": "Ask plain-language data questions with Cassis and Snowflake together when Cassis is not natively connected to the warehouse. Cassis grounds the question and returns SQL, Snowflake executes it.",
       "source": "./",
