@@ -100,7 +100,7 @@ cassis context test -q "a question this new context should now answer"
 
 ```bash
 cassis eval cases add -q "the confirmed question" --gold-sql "the correct SQL"
-cassis eval run        # protect against regressions from now on
+cassis eval run --case <case-id>   # check the new case; later runs protect it
 ```
 
 `cases add` warns when the gold SQL reads a table the context lacks or a name it can't resolve; when the case guards a change still in a pull request, add `--pending-change` so its check waits for the publication. Cassis then runs the new case three times in the background, and `cassis eval cases list` flags it if the attempts disagree or none passed. If a case later looks noisy, `cassis eval cases show <case-id>` shows its pass rate and whether repeated runs disagree, and `cassis eval run --case <case-id> --repeat 3` says whether the agent or the judge is the one wavering.
