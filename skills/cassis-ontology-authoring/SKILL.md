@@ -166,7 +166,7 @@ Before opening the PR, if the project has an eval suite:
 cassis eval run --changed
 ```
 
-It runs only the cases your change can affect, compared with the latest published version, and keeps a case whenever the evidence is incomplete, so it usually costs much less than the whole suite. A case you just added is selected only when your change touches a table it reads: run it with `--case <id>` as above. The summary says how much of the suite ran and names the changed tables and new domains no case reads; carry those into the PR body as untested. Run the whole suite (`cassis eval run`, without `--changed`) only when the user asks for it.
+It runs only the cases your change can affect, compared with the latest published version, and keeps a case whenever the evidence is incomplete, so it usually costs much less than the whole suite. A case you just added is selected only when your change touches a table it reads: run it with `--case <id>` as above. The summary says how much of the suite ran and names the changed tables and new domains no case reads; carry those into the PR body as untested. The whole suite (`cassis eval run`, without `--changed`) stays available for a full check.
 
 A regression here blocks the PR until resolved or explicitly waived by the user. A failing case counts as a regression unless it already failed on the base run, was already noisy, or is pending the change it guards. With no base run or no baseline result for the case, its failure still counts as a regression unless it is noisy or pending. The exempt cases are listed apart and do not fail the run.
 
