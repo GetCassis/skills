@@ -12,6 +12,8 @@ Cassis answers business questions from the context your data team approved: metr
 3. When the status is `needs_input`, a definition is missing. Show every clarification question to the user and wait for their reply. Send each reply with `ask_question` on the same `chat_id` and its `clarification_id`. Never invent a reply.
 4. When the user corrects or confirms an answer, record it with `submit_feedback` on the same chat.
 
+When `ask_question` returns `semantic_views_used`, name each Snowflake view and the metrics it computes. With `scope` of `whole` the query reads the view alone. For `partly`, explain which figures use other tables. The field describes the source without certifying the answer. Present a view’s metrics as the source only for an entry that carries `scope`. Required filters in view descriptions are guidance. Check the SQL and respect the warehouse’s access rules.
+
 Good first questions:
 
 - Which Cassis projects can I query?
