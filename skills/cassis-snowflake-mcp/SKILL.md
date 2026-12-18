@@ -42,6 +42,8 @@ Branch on `status`:
 
 Happy path. Run the SQL on Snowflake. Show the result (see Result display) and the generated SQL.
 
+When `ask_question` returns `semantic_views_used`, name each Snowflake view and the metrics it computes. With `scope` of `whole` the query reads the view alone. For `partly`, explain which figures use other tables. The label describes the source without certifying the answer. Required filters in view descriptions are guidance. Check the SQL and respect the warehouse’s access rules.
+
 ### Path B. `status: needs_input`, `clarification` present
 
 Cassis is missing essential business information (a definition, a scope, a time frame) and asks for it before writing SQL. `clarification.questions[]` lists the outstanding questions, each with an `id`, the `question` text, optional `options`, and `answer` once answered. `next_action` carries the exact `ask_question` calls that continue the chat, with `chat_id` and `clarification_id` filled in.

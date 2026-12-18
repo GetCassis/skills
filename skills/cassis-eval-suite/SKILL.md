@@ -145,6 +145,8 @@ cassis eval cases add -q "<question>" --gold-sql-file <file>.sql
 cassis eval cases add -q "<question>" --expect cannot-answer
 ```
 
+Check `cassis issues show` for cases that already guard the fix, even when their questions use different words. Inspect missing columns in `cassis eval cases show` against recent schema changes. Over MCP, `create_eval_case` returns `missing_columns` and accepts `compare` as a list of `exact`, `ordered` or `allow-empty`.
+
 Adding cases needs the editor or admin role. For a case taken from an open issue, add `--issue <issue-id>`. `--compare exact`, `ordered` or `allow-empty` tighten or loosen the comparison on an executable source; use them only when the question calls for it. On an executable source the expected SQL is run before the case is stored, so a case that cannot execute never enters the suite.
 
 Cassis runs each new case three times in the background. A minute or two later:
