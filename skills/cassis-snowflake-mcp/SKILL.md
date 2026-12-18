@@ -42,7 +42,7 @@ Branch on `status`:
 
 Happy path. Run the SQL on Snowflake. Show the result (see Result display) and the generated SQL.
 
-When `ask_question` returns `semantic_views_used`, name each Snowflake view and the metrics it computes. With `scope` of `whole` the query reads the view alone. For `partly`, explain which figures use other tables. The label describes the source without certifying the answer. Required filters in view descriptions are guidance. Check the SQL and respect the warehouse’s access rules.
+When `ask_question` returns `semantic_views_used`, name each Snowflake view and the metrics it computes. With `scope` of `whole` the query reads the view alone. For `partly`, explain which figures use other tables. The field describes the source without certifying the answer. Present a view’s metrics as the source only for an entry that carries `scope`. Required filters in view descriptions are guidance. Check the SQL and respect the warehouse’s access rules.
 
 ### Path B. `status: needs_input`, `clarification` present
 
